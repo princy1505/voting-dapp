@@ -1,0 +1,320 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Cute Voting</title>
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<style>
+  body{font-family: "Segoe UI", Roboto, Arial; background: linear-gradient(135deg,#f3e0e8,#f0f7ff); display:flex; align-items:center; justify-content:center; min-height:100vh; padding:20px;}
+  .card{background:#ffffff;border-radius:26px;box-shadow:0 px 30px rgba(30,30,50,0.08);max-width:540px;width:100%;padding:22px;}
+  h1{text-align:center;margin:0 0 6px;font-size:20px; padding-top:10px;}
+  p.sub{color:#666;text-align:center;margin-top:0;font-size:13px}
+  .acct{display:flex;justify-content:center;margin:12px 0}
+  .options{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+  .option{display:flex;justify-content:space-between;align-items:center;padding:12px;border-radius:10px;border:1px solid #eee;background:#fcfdff}
+  .btn{padding:10px 19px;border-radius:9px;border:none;background:#075383fc;color:#fff;cursor:pointer;}
+  .btn2{padding:10px 19px;border-radius:9px;border:none;background:#075383fc;color:#fff;cursor:pointer;}
+      .btn:hover {
+      background-color: #0f355d; /* Darker green */
+      transform: scale(1.05); 
+      border-color: #eee;/* thoda bada ho jayega */
+          }
+            .btn2:hover {
+      background-color: #8a5424; /* Darker green */
+      transform: scale(1.01); 
+      color: white;
+          }
+  .small{font-size:13px;color:#444}
+  .footer{display:flex;justify-content:space-between;align-items:center;margin-top:16px}
+  .connect{background:#d67734;color:#222}
+  .badge{background:#d8e8fd;padding:6px 8px;border-radius:10px;font-weight:600}
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>VOTING DAPP🔐</h1>
+
+    <div class="acct">
+      <div id="account" class="badge">Not connected</div>
+    </div>
+
+     <p class="sub">Which Language You Like Most??? 🤔💻✨</p>
+
+    <div style="text-align:center;margin-bottom:20px;"><strong>Select one option:</strong></div>
+
+    <div class="options" id="options"></div>
+
+    <div class="footer">
+      <button id="connectBtn" class="btn2 connect" style="margin-top: 10px;"><b>Connect MetaMask 🐯</b></button>
+      <div class="small">Remaining votes: <span id="remaining">-</span></div>
+    </div>
+
+    <div style="text-align:center;margin-top:12px">
+      <button id="refresh" class="btn" style="background:#43a44a;margin-top:10px;margin-bottom: 20px;"><b>Refresh Counts</b></button>
+    </div>
+  </div>
+
+<script src="https://cdn.jsdelivr.net/npm/web3@1.10.0/dist/web3.min.js"></script>
+<script>
+const RPC_BACKEND = 'http://localhost:3000';
+const CONTRACT_ADDRESS = '0x02c5784bb0D403f49a8cac6EA4ec7586D70d48b9';
+const ABI = [
+	{
+		"inputs": [],
+		"stateMutability": "nonpayable",
+		"type": "constructor"
+	},
+	{
+		"inputs": [
+			{
+				"internalType": "uint8",
+				"name": "optionId",
+				"type": "uint8"
+			}
+		],
+		"name": "vote",
+		"outputs": [],
+		"stateMutability": "nonpayable",
+		"type": "function"
+	},
+	{
+		"anonymous": false,
+		"inputs": [
+			{
+				"indexed": true,
+				"internalType": "address",
+				"name": "voter",
+				"type": "address"
+			},
+			{
+				"indexed": false,
+				"internalType": "uint8",
+				"name": "optionId",
+				"type": "uint8"
+			},
+			{
+				"indexed": false,
+				"internalType": "uint8",
+				"name": "voterTotal",
+				"type": "uint8"
+			}
+		],
+		"name": "Voted",
+		"type": "event"
+	},
+	{
+		"inputs": [],
+		"name": "getAllVotes",
+		"outputs": [
+			{
+				"internalType": "uint256[4]",
+				"name": "",
+				"type": "uint256[4]"
+			}
+		],
+		"stateMutability": "view",
+		"type": "function"
+	},
+	{
+		"inputs": [],
+		"name": "MAX_VOTES",
+		"outputs": [
+			{
+				"internalType": "uint8",
+				"name": "",
+				"type": "uint8"
+			}
+		],
+		"stateMutability": "view",
+		"type": "function"
+	},
+	{
+		"inputs": [
+			{
+				"internalType": "uint256",
+				"name": "",
+				"type": "uint256"
+			}
+		],
+		"name": "options",
+		"outputs": [
+			{
+				"internalType": "string",
+				"name": "",
+				"type": "string"
+			}
+		],
+		"stateMutability": "view",
+		"type": "function"
+	},
+	{
+		"inputs": [
+			{
+				"internalType": "address",
+				"name": "voter",
+				"type": "address"
+			}
+		],
+		"name": "remainingVotes",
+		"outputs": [
+			{
+				"internalType": "uint8",
+				"name": "",
+				"type": "uint8"
+			}
+		],
+		"stateMutability": "view",
+		"type": "function"
+	},
+	{
+		"inputs": [
+			{
+				"internalType": "uint256",
+				"name": "",
+				"type": "uint256"
+			}
+		],
+		"name": "votes",
+		"outputs": [
+			{
+				"internalType": "uint256",
+				"name": "",
+				"type": "uint256"
+			}
+		],
+		"stateMutability": "view",
+		"type": "function"
+	},
+	{
+		"inputs": [
+			{
+				"internalType": "address",
+				"name": "",
+				"type": "address"
+			}
+		],
+		"name": "votesByAddress",
+		"outputs": [
+			{
+				"internalType": "uint8",
+				"name": "",
+				"type": "uint8"
+			}
+		],
+		"stateMutability": "view",
+		"type": "function"
+	}
+];
+
+const options = ["Solidity📜","Rust🦀","Python🐍","JavaScript🌐"];
+let web3;
+let account = null;
+let contract = null;
+
+// UI build
+function buildUI() {
+  const cont = document.getElementById('options');
+  cont.innerHTML = '';
+  for (let i=0;i<options.length;i++){
+    const div = document.createElement('div');
+    div.className = 'option';
+    div.innerHTML = `<div><strong>${options[i]}</strong><div class="small" id="count-${i}">Votes: -</div></div>
+                     <div><button class="btn" onclick="vote(${i})">Vote</button></div>`;
+    cont.appendChild(div);
+  }
+}
+
+// ✅ FIXED connectWallet
+async function connectWallet() {
+  if (!window.ethereum) {
+    alert('⚠️ Please install MetaMask!');
+    return;
+  }
+  try {
+    // Request access
+    const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+    account = accounts[0];
+    document.getElementById('account').innerText = account;
+
+    // Init web3 + contract
+    web3 = new Web3(window.ethereum);
+    contract = new web3.eth.Contract(ABI, CONTRACT_ADDRESS);
+
+    console.log("✅ Connected:", account);
+    alert("Wallet connected: " + account);
+
+    refreshCounts();
+    refreshRemaining();
+
+    // Listen for account change
+    window.ethereum.on('accountsChanged', (accs) => {
+      account = accs[0] || null;
+      document.getElementById('account').innerText = account || "Not connected";
+      if(account) {
+        refreshRemaining();
+      }
+    });
+
+  } catch (err) {
+    console.error("❌ MetaMask connection failed:", err);
+    alert("Connection failed: " + (err.message || err));
+  }
+}
+
+// --- same refreshCounts, refreshRemaining, vote as before ---
+
+async function refreshCounts(){
+  try {
+    const res = await fetch(RPC_BACKEND + '/results');
+    const j = await res.json();
+    if (j.votes) {
+      j.votes.forEach((v, idx)=> {
+        document.getElementById('count-' + idx).innerText = 'Votes: ' + v;
+      });
+    }
+  } catch(e) { console.error(e); }
+}
+
+async function refreshRemaining(){
+  if (!account) return;
+  try {
+    const res = await fetch(`${RPC_BACKEND}/remainingVotes/${account}`);
+    const j = await res.json();
+    document.getElementById('remaining').innerText = j.remaining;
+    Array.from(document.querySelectorAll('.option .btn')).forEach(b => b.disabled = (j.remaining == 0));
+  } catch(e) { console.error(e); }
+}
+
+async function vote(optionId){
+  if (!contract || !account) {
+    return alert('⚠️ Connect wallet first');
+  }
+  try {
+    const tx = contract.methods.vote(optionId);
+    const gas = await tx.estimateGas({from: account});
+    tx.send({ from: account, gas })
+      .on('transactionHash', (hash) => alert('Confirming tx: ' + hash))
+      .on('receipt', () => {
+        alert('✅ Successfully voted!');
+        refreshCounts();
+        refreshRemaining();
+      })
+      .on('error', (err)=> {
+        console.error(err);
+        alert('Tx failed or rejected.');
+      });
+  } catch(e) {
+    console.error(e);
+    alert('Error: ' + e.message);
+  }
+}
+
+// ✅ attach events after DOM loaded
+window.addEventListener("DOMContentLoaded", () => {
+  buildUI();
+  document.getElementById('connectBtn').addEventListener('click', connectWallet);
+  document.getElementById('refresh').addEventListener('click', refreshCounts);
+});
+</script>
+</body>
+</html>
